@@ -1,5 +1,5 @@
 setup-report v1
-result: NOT READY (1 to fix)
+result: READY
 date: 2026-12-07
 
 [ OK ] terminal: Git Bash
@@ -15,6 +15,9 @@ date: 2026-12-07
 [ OK ] Python venv and pip are available
 [ OK ] repo: roombook-py
 [ OK ] remote course: the lecturer's repo
-[FAIL] remote origin is missing
+[ OK ] remote origin: your repo
+[ OK ] you can push to origin
+[ OK ] main is on GitHub
+[ OK ] gh works on your repo
 [ OK ] tests: 26 passed
 [ OK ] arena: a bot match works
