@@ -81,3 +81,8 @@ def test_daily_limit_two_per_student(rooms):
 
 def test_over_capacity(rooms):
     assert OVER_CAPACITY in validate_booking(booking(size=5), rooms[0], [])
+
+
+def test_back_to_back_in_same_room_is_allowed(rooms):
+    existing = [booking(id="old", student="s2", start="10:00", end="11:00")]
+    assert validate_booking(booking(start="11:00", end="12:00"), rooms[0], existing) == []
