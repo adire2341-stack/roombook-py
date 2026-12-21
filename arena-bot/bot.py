@@ -2,6 +2,8 @@
 
 import random
 
+seen = []                                             # winning bids of the other players, from earlier days
+
 
 def play(game, phase):
     """The arena calls this twice a day: first with phase "bids", then with phase "trading"."""
@@ -13,14 +15,13 @@ def bid_for_today(game):
     market = game.see_market()
     status = game.my_status()
     today = market["round"] - 1                       # needs count the days from 0 (Sunday)
+    rules = game.rules()
+    remember(market, status["agent"])
     needs = [need for need in status["needs"] if need["day"] == today]
     for need in sorted(needs, key=lambda need: need["value"], reverse=True):  # best need first
-        room = choose_room(need, market["rooms"])
-        if room is None:
-            continue
-        start = choose_start(need, room)
-        credits = choose_credits(need, status)
-        if start is None or credits < 1:
+        room, start = choose_place(need, market["rooms"])
+        credits = choose_credits(need, status, rules)
+        if room is None or credits < 1:
             continue
         end = add_minutes(start, need["minutes"])
         if game.place_bid(room["room_id"], start, end, credits)["ok"]:
@@ -28,29 +29,36 @@ def bid_for_today(game):
             room["free_30min_starts"] = [s for s in room["free_30min_starts"] if not start <= s < end]
 
 
-def choose_room(need, rooms):
-    """Return one of `rooms`, or None to skip this need.
-
-    need: {"minutes": 90, "group_size": 5, "screen": True, "value": 30, ...}
-    room: {"room_id": "R103", "capacity": 6, "has_screen": True, "free_30min_starts": ["08:00", "08:30", ...]}
-    """
-    # Rule: any room that fits and has a free window. If everybody takes the smallest one, we all collide.
-    options = [room for room in rooms if fits(need, room) and free_starts(need, room)]
-    return random.choice(options) if options else None
+def remember(market, me):
+    """Keep where the others won. A new match starts with an empty memory."""
+    if market["round"] == 1:
+        seen.clear()
+    for bid in market["last_winning_bids"]:
+        if bid["agent"] != me:
+            seen.append((bid["room_id"], bid["start"][-5:], bid["end"][-5:]))
 
 
-def choose_start(need, room):
-    """Return a start time such as "10:00", or None."""
-    # Rule: any free hour. A fixed hour is easy to guess, and other bots choose it too.
-    starts = free_starts(need, room)
-    return random.choice(starts) if starts else None
+def crowd(room, start, minutes):
+    """How many times did others win this room at these hours?"""
+    end = add_minutes(start, minutes)
+    return sum(room["room_id"] == r and start < e and s < end for r, s, e in seen)
 
 
-def choose_credits(need, status):
+def choose_place(need, rooms):
+    """Return a room and a start time, or (None, None) to skip this need."""
+    # Rule: of all the places that fit, take one where others won the least. Random between equals.
+    places = [(room, start) for room in rooms if fits(need, room) for start in free_starts(need, room)]
+    if not places:
+        return None, None
+    return min(places, key=lambda place: (crowd(*place, need["minutes"]), random.random()))
+
+
+def choose_credits(need, status, rules):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # Rule: a third of what the need is worth, plus 2. The rest stays as leftover credits.
+    # Rule: a third of what the need is worth, plus 2. If a leftover credit is worth nothing, pay all of it.
     can_pay = status["balance"] - status["open_bids_credits"]
-    return min(need["value"] // 3 + 2, can_pay)
+    price = need["value"] // 3 + 2 if rules["leftover_credit_value"] > 0 else need["value"]
+    return min(price, can_pay)
 
 
 def free_starts(need, room):
