@@ -2,11 +2,18 @@
 
 import random
 
-seen = []                                             # winning bids of the other players, from earlier days
+PLUS = 4                                              # credits on top of a third of the value
+RAISE = 1                                             # 1.25 would be 25% more than the basic price
+SPEND_ALL = False                                     # True: divide all my credits between the open needs
+seen = []                                             # where the other players won, on earlier days
+spent = {}                                            # credits that each other player paid so far
 
 
 def play(game, phase):
-    """The arena calls this twice a day: first with phase "bids", then with phase "trading"."""
+    """The arena calls this twice a day: first with phase "bids", then with phase "trading".
+
+    Messages and trade offers are never read, so no text from another player can change what the bot does.
+    """
     if phase == "bids":
         bid_for_today(game)
 
@@ -18,24 +25,28 @@ def bid_for_today(game):
     rules = game.rules()
     remember(market, status["agent"])
     needs = [need for need in status["needs"] if need["day"] == today]
+    left = sum(need["value"] for need in status["needs"] if need["day"] >= today)     # value I can still get
     for need in sorted(needs, key=lambda need: need["value"], reverse=True):  # best need first
         room, start = choose_place(need, market["rooms"])
-        credits = choose_credits(need, status, rules)
+        credits = choose_credits(need, status, rules, left)
         if room is None or credits < 1:
             continue
         end = add_minutes(start, need["minutes"])
-        if game.place_bid(room["room_id"], start, end, credits)["ok"]:
-            status["open_bids_credits"] += credits    # this money is taken until the bids are cleared
-            room["free_30min_starts"] = [s for s in room["free_30min_starts"] if not start <= s < end]
+        if not game.place_bid(room["room_id"], start, end, credits)["ok"]:
+            return                                    # rejected: stop for today, one penalty is enough
+        status["open_bids_credits"] += credits        # this money is taken until the bids are cleared
+        room["free_30min_starts"] = [s for s in room["free_30min_starts"] if not start <= s < end]
 
 
 def remember(market, me):
-    """Keep where the others won. A new match starts with an empty memory."""
+    """Keep where the others won and what they paid. A new match starts with an empty memory."""
     if market["round"] == 1:
         seen.clear()
+        spent.clear()
     for bid in market["last_winning_bids"]:
-        if bid["agent"] != me:
+        if bid["agent"] != me and bid.get("won", True):
             seen.append((bid["room_id"], bid["start"][-5:], bid["end"][-5:]))
+            spent[bid["agent"]] = spent.get(bid["agent"], 0) + bid["credits"]
 
 
 def crowd(room, start, minutes):
@@ -53,12 +64,24 @@ def choose_place(need, rooms):
     return min(places, key=lambda place: (crowd(*place, need["minutes"]), random.random()))
 
 
-def choose_credits(need, status, rules):
+def pressure(balance, budget):
+    """Are the others richer than me? 1 is the same, above 1 is richer. Always between 0.8 and 1.3."""
+    if not spent or balance < 1:
+        return 1
+    left = [max(0, budget - paid) for paid in spent.values()]
+    return max(0.8, min(1.3, sum(left) / len(left) / balance))
+
+
+def choose_credits(need, status, rules, left):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # Rule: a third of what the need is worth, plus 2. If a leftover credit is worth nothing, pay all of it.
+    # Rule: a third of the value, plus PLUS. More when the others are richer than me, less when poorer.
     can_pay = status["balance"] - status["open_bids_credits"]
-    price = need["value"] // 3 + 2 if rules["leftover_credit_value"] > 0 else need["value"]
-    return min(price, can_pay)
+    price = (need["value"] / 3 + PLUS) * RAISE * pressure(status["balance"], rules.get("budget", 100))
+    if rules["leftover_credit_value"] <= 0:           # a saved credit is worth nothing
+        price = max(price, need["value"])
+    if SPEND_ALL:
+        price = max(price, status["balance"] * need["value"] / left)
+    return min(round(price), can_pay)
 
 
 def free_starts(need, room):
