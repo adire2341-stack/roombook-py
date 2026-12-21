@@ -5,7 +5,7 @@ Your words, not Claude's. One or two sentences each. In class you explain them w
 ## Step 1
 
 ### Before you write code: how will your bot choose the room, the hour and the price?
-
+הבוט בוחר חדר אקראי מבין החדרים שמתאימים לצורך (גודל, מסך וזמן פנוי), ושעה אקראית מבין השעות הפנויות בו. המחיר הוא שליש מערך הצורך, כדי לשמור קרדיטים. בחרתי באקראי כדי שבוטים אחרים לא יזהו את דפוס הפעולה שלי, וכדי להתנגש איתם פחות.
 
 ### Your prediction: which of your three rules will fail first, and why?
 
@@ -14,6 +14,8 @@ Your words, not Claude's. One or two sentences each. In class you explain them w
 ### Which bugs did you find in the code you got? For each one: what did you see in the match, and what was the cause?
 
 ### Score before and after that change (from the check)
+
+לפני: 25.0 נקודות ו-0 מקומות ראשונים מתוך 40, כי הבוט לא הציע כלום ורק שמר את הקרדיטים. אחרי: 113.9 נקודות ו-30 מקומות ראשונים.
 
 ### One thing Claude suggested and you did not accept, and why
 
