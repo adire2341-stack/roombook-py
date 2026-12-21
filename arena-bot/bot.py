@@ -1,7 +1,6 @@
-"""My arena bot. Three decisions are open: TODO 1, 2 and 3.
+"""My arena bot. Three decisions: the room, the hour and the price."""
 
-The code around them runs, but it has bugs, like any first draft. Nothing here tells you where they are.
-"""
+import random
 
 
 def play(game, phase):
@@ -15,7 +14,7 @@ def bid_for_today(game):
     status = game.my_status()
     today = market["round"] - 1                       # needs count the days from 0 (Sunday)
     needs = [need for need in status["needs"] if need["day"] == today]
-    for need in sorted(needs, key=lambda need: need["value"], reverse=True):      # the most valuable need first
+    for need in sorted(needs, key=lambda need: need["value"], reverse=True):  # best need first
         room = choose_room(need, market["rooms"])
         if room is None:
             continue
@@ -35,22 +34,23 @@ def choose_room(need, rooms):
     need: {"minutes": 90, "group_size": 5, "screen": True, "value": 30, ...}
     room: {"room_id": "R103", "capacity": 6, "has_screen": True, "free_30min_starts": ["08:00", "08:30", ...]}
     """
-    # Rule: the smallest room that fits and still has a free window. Bigger rooms stay for bigger groups.
+    # Rule: any room that fits and has a free window. If everybody takes the smallest one, we all collide.
     options = [room for room in rooms if fits(need, room) and free_starts(need, room)]
-    return min(options, key=lambda room: room["capacity"], default=None)
+    return random.choice(options) if options else None
 
 
 def choose_start(need, room):
     """Return a start time such as "10:00", or None."""
-    # Rule: the latest hour that is free. Most players start in the morning, so the evening is cheaper.
-    return max(free_starts(need, room), default=None)
+    # Rule: any free hour. A fixed hour is easy to guess, and other bots choose it too.
+    starts = free_starts(need, room)
+    return random.choice(starts) if starts else None
 
 
 def choose_credits(need, status):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # Rule: half of what the need is worth. The other half stays as leftover credits.
+    # Rule: a third of what the need is worth. The rest stays as leftover credits.
     can_pay = status["balance"] - status["open_bids_credits"]
-    return min(need["value"] // 2, can_pay)
+    return min(need["value"] // 3, can_pay)
 
 
 def free_starts(need, room):
