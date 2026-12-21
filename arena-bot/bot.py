@@ -48,9 +48,9 @@ def choose_start(need, room):
 
 def choose_credits(need, status):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # Rule: a third of what the need is worth. The rest stays as leftover credits.
+    # Rule: a third of what the need is worth, plus 2. The rest stays as leftover credits.
     can_pay = status["balance"] - status["open_bids_credits"]
-    return min(need["value"] // 3, can_pay)
+    return min(need["value"] // 3 + 2, can_pay)
 
 
 def free_starts(need, room):
