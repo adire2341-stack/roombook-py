@@ -33,23 +33,26 @@ def choose_room(need, rooms):
     need: {"minutes": 90, "group_size": 5, "screen": True, "value": 30, ...}
     room: {"room_id": "R103", "capacity": 6, "has_screen": True, "free_30min_starts": ["08:00", "08:30", ...]}
     """
-    # TODO 1. Must: the room covers the need (rules/core-rules.md, "Score").
-    # You decide: which room, when several fit?  (fits() below may help)
-    return None
+    # Rule: the smallest room that fits and still has a free window. Bigger rooms stay for bigger groups.
+    options = [room for room in rooms if fits(need, room) and free_starts(need, room)]
+    return min(options, key=lambda room: room["capacity"], default=None)
 
 
 def choose_start(need, room):
     """Return a start time such as "10:00", or None."""
-    # TODO 2. Must: the room is free from the start to the end of the booking.
-    # You decide: which hour? Where will the other players be?  (is_free() below may help)
-    return None
+    # Rule: the latest hour that is free. Most players start in the morning, so the evening is cheaper.
+    return max(free_starts(need, room), default=None)
 
 
 def choose_credits(need, status):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # TODO 3. Must: never more than you can pay.
-    # You decide: what is this need worth to you? A credit you keep is worth points too.
-    return 0
+    # Rule: half of what the need is worth. The other half stays as leftover credits.
+    return min(need["value"] // 2, status["balance"])
+
+
+def free_starts(need, room):
+    """Every start time where the whole booking fits in this room."""
+    return [start for start in room["free_30min_starts"] if is_free(room, start, need["minutes"])]
 
 
 def fits(need, room):
