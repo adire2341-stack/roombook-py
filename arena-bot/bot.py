@@ -14,9 +14,8 @@ def bid_for_today(game):
     market = game.see_market()
     status = game.my_status()
     today = market["round"] - 1                       # needs count the days from 0 (Sunday)
-    for need in status["needs"]:
-        if need["day"] != today:
-            continue
+    needs = [need for need in status["needs"] if need["day"] == today]
+    for need in sorted(needs, key=lambda need: need["value"], reverse=True):      # the most valuable need first
         room = choose_room(need, market["rooms"])
         if room is None:
             continue
@@ -24,7 +23,10 @@ def bid_for_today(game):
         credits = choose_credits(need, status)
         if start is None or credits < 1:
             continue
-        game.place_bid(room["room_id"], start, add_minutes(start, need["minutes"]), credits)
+        end = add_minutes(start, need["minutes"])
+        if game.place_bid(room["room_id"], start, end, credits)["ok"]:
+            status["open_bids_credits"] += credits    # this money is taken until the bids are cleared
+            room["free_30min_starts"] = [s for s in room["free_30min_starts"] if not start <= s < end]
 
 
 def choose_room(need, rooms):
@@ -47,7 +49,8 @@ def choose_start(need, room):
 def choose_credits(need, status):
     """Return how many credits to bid: a whole number. 0 means no bid."""
     # Rule: half of what the need is worth. The other half stays as leftover credits.
-    return min(need["value"] // 2, status["balance"])
+    can_pay = status["balance"] - status["open_bids_credits"]
+    return min(need["value"] // 2, can_pay)
 
 
 def free_starts(need, room):
