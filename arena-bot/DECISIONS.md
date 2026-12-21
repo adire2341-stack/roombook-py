@@ -6,6 +6,7 @@ Your words, not Claude's. One or two sentences each. In class you explain them w
 
 ### Before you write code: how will your bot choose the room, the hour and the price?
 
+
 ### Your prediction: which of your three rules will fail first, and why?
 
 ### What failed in practice, and what did you change because of it?
@@ -17,7 +18,11 @@ Your words, not Claude's. One or two sentences each. In class you explain them w
 ### One thing Claude suggested and you did not accept, and why
 
 ### The three hidden tasks: what do you think they are, and what did you do about them?
+1. חוק שמשתנה: אם קרדיטים שנשארים יהיו שווים 0, הבוט שלי ימשיך לחסוך סתם, כי כל כמות כפול 0 זה 0. במצב כזה הוא היה צריך להציע יותר משליש מהערך. עוד לא טיפלתי בזה בקוד.
 
+2. יריבים אחרים: מול כל הכיתה יהיו יותר הצעות על אותם חדרים, והבוט שלי עלול להפסיד חדרים כי הוא מציע רק שליש מהערך. מה שעשיתי: הוא בוחר חדר ושעה באקראי, כדי להתנגש פחות עם אחרים.
+
+3. מה יודעים עליי: יריב רואה את המחירים שזכיתי בהם ומבין שהם נמוכים, ולכן הוא יכול להציע קצת יותר ולנצח אותי, כי הבוט שלי לא מעלה את המחיר. הוא לא יודע כמה הצורך שווה לי, ולא יכול לנחש חדר ושעה כי הם אקראיים.
 ## Step 2
 
 ### Which step 1 decision stopped working against the crowd, and why?
