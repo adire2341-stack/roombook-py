@@ -16,6 +16,8 @@ def play(game, phase):
     """
     if phase == "bids":
         bid_for_today(game)
+    if phase == "trading" and game.rules().get("theft"):
+        game.guard()                                  # free: nobody can steal my bookings today
 
 
 def bid_for_today(game):
