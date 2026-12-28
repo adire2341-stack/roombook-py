@@ -11,3 +11,5 @@ CLAUDE.local.md
 .factory/
 .mcp-data/
 mutants/
+
+matches/
